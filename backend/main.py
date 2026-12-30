@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi import FastAPI, Depends, status, HTTPException
 from database import get_db
 from models import Ride
@@ -74,9 +75,18 @@ def update_ride_status(
             detail=f"Cannot change ride status from '{ride.status}' to '{update.status}'"
     )
 
-    ride.status = update.status
+    try:
+        ride.status = update.status
 
-    db.commit()
-    db.refresh(ride)
+        db.commit()
+        db.refresh(ride)
 
-    return ride
+        return ride
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Database error while updating ride status"
+        )
