@@ -4,6 +4,7 @@ from database import get_db
 from models import Ride
 from pydantic import BaseModel
 from schemas import RideResponse, RideStatusUpdate 
+from services import is_valid_transition
 
 class RideRequest(BaseModel):
     pickup: str
@@ -66,6 +67,12 @@ def update_ride_status(
             status_code=404,
             detail="Ride not found"
         )
+
+    if not is_valid_transition(ride.status, update.status):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot change ride status from '{ride.status}' to '{update.status}'"
+    )
 
     ride.status = update.status
 
