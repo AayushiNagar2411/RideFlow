@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Session
-from fastapi import FastAPI, Depends,status
+from fastapi import FastAPI, Depends, status, HTTPException
 from database import get_db
 from models import Ride
 from pydantic import BaseModel
-from schemas import RideResponse
+from schemas import RideResponse, RideStatusUpdate 
 
 class RideRequest(BaseModel):
     pickup: str
@@ -40,3 +40,36 @@ def get_rides(db: Session = Depends(get_db)):
     rides = db.query(Ride).all()
 
     return rides
+
+@app.get("/rides/{ride_id}", response_model=RideResponse)
+def get_ride(ride_id: int, db: Session = Depends(get_db)):
+    ride = db.query(Ride).filter(Ride.id == ride_id).first()
+
+    if ride is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Ride not found"
+        )
+
+    return ride
+
+@app.patch("/rides/{ride_id}/status", response_model=RideResponse)
+def update_ride_status(
+    ride_id: int,
+    update: RideStatusUpdate,
+    db: Session = Depends(get_db)
+):
+    ride = db.query(Ride).filter(Ride.id == ride_id).first()
+
+    if ride is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Ride not found"
+        )
+
+    ride.status = update.status
+
+    db.commit()
+    db.refresh(ride)
+
+    return ride
