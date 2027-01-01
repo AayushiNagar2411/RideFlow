@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services import is_valid_transition
+from services import is_valid_transition, hash_password, verify_password
 
 
 def test_requested_to_accepted():
@@ -26,3 +26,14 @@ def test_requested_to_cancelled():
 
 def test_accepted_to_cancelled():
     assert is_valid_transition("accepted", "cancelled") is False
+
+def test_verify_correct_password():
+    hashed = hash_password("Test@12345")
+
+    assert verify_password("Test@12345", hashed) is True
+
+
+def test_verify_wrong_password():
+    hashed = hash_password("Test@12345")
+
+    assert verify_password("WrongPassword", hashed) is False
